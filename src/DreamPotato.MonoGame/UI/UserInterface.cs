@@ -344,6 +344,7 @@ partial class UserInterface
         toastInfo.Message = message;
         toastInfo.DisplayFrames = durationFrames;
         toastInfo.ShowImage = false;
+        presenter.Vmu.Logger.LogDebug(message);
     }
 
     internal void ShowScreenshotToast(VmuPresenter presenter, string message, int durationFrames = ToastInfo.DefaultDurationFrames)

@@ -304,6 +304,9 @@ public class Game1 : Game
             RecentFilesInfo.Save();
         }
 
+        presenter.Vmu.Logger.LogDebug($"Opened file: {filePath}");
+        return;
+
         // Returns true if the paths are distinct.
         // Ensures the same file is not loaded on multiple VMUs
         // causing them to stomp on each others changes.
