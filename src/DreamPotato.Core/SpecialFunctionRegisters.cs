@@ -80,6 +80,9 @@ public class SpecialFunctionRegisters
 
         switch (address)
         {
+            case 0x16 or 0x17 or 0x19 or 0x1e or 0x1f:
+                return 0xff;
+
             case Ids.Vtrbf:
                 return readWorkRam();
 
