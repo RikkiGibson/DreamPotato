@@ -26,8 +26,8 @@ public class Memory
 
     // - Bank 2
     // 0x00-0x17f: UNUSED
-    // 0x180-0x18f: XRAM (icons, only modifiable by system)
-    // 0x190-0x1ff: UNUSED
+    // 0x180-0x1b3: sparse XRAM (icons and general storage)
+    // 0x1b4-0x1ff: UNUSED
 
     /// <summary>
     /// Main memory. Bank 0, 0x00-0xff.
@@ -45,7 +45,8 @@ public class Memory
     internal readonly SpecialFunctionRegisters SFRs;
 
     internal const int XramBank01Size = 0x80;
-    internal const int XramBank2Size = 6;
+    private const int LegacyXramBank2Size = 6;
+    private const int XramBank2Size = 0x34;
 
     /// <summary>
     /// Video memory. Bank 0, 0x180-0x1ff.
@@ -60,8 +61,7 @@ public class Memory
     private readonly byte[] _xram1 = new byte[XramBank01Size];
 
     /// <summary>
-    /// Video memory. Bank 2, 0x180-0x186.
-    /// Icons, only modifiable by system.
+    /// Video memory. Bank 2, 0x180-0x1b3. Indexed by address offset, including gaps.
     /// </summary>
     private readonly byte[] _xram2 = new byte[XramBank2Size];
 
@@ -98,14 +98,22 @@ public class Memory
         writeStream.Write(_workRam);
     }
 
-    internal void LoadState(Stream readStream)
+    internal void LoadState(Stream readStream, bool legacyXram2)
     {
         readStream.ReadExactly(_mainRam0);
         readStream.ReadExactly(_mainRam1);
         SFRs.LoadState(readStream);
         readStream.ReadExactly(_xram0);
         readStream.ReadExactly(_xram1);
-        readStream.ReadExactly(_xram2);
+        if (legacyXram2)
+        {
+            readStream.ReadExactly(_xram2.AsSpan(0, LegacyXramBank2Size));
+            _xram2.AsSpan(LegacyXramBank2Size).Clear();
+        }
+        else
+        {
+            readStream.ReadExactly(_xram2);
+        }
         readStream.ReadExactly(_workRam);
     }
 
@@ -245,55 +253,14 @@ public class Memory
 
     private byte ReadXram(ushort address, bool doSideEffects)
     {
-        Debug.Assert(address < 0x100);
-        switch (SFRs.Xbnk)
-        {
-            case 0:
-                return readMainXram(_xram0, address);
-            case 1:
-                return readMainXram(_xram1, address);
-            case 2:
-                return readIconXram(_xram2, address);
-        }
+        Debug.Assert(address < XramBank01Size);
+        if (GetXramBank(address) is { } bank)
+            return bank[address];
 
         if (doSideEffects)
-            _logger.LogDebug($"Reading from nonexistent XRAM bank {SFRs.Xbnk}! Address: 0x{address:X}");
+            _logger.LogDebug($"Reading skipped XRAM {SFRs.Xbnk} 0x{address:X}!");
 
         return 0xff;
-
-        byte readMainXram(byte[] bank, ushort address)
-        {
-            if ((address & 0xf) is >= 0xc and <= 0xf)
-            {
-                if (doSideEffects)
-                    _logger.LogDebug($"Reading skipped XRAM {SFRs.Xbnk} 0x{address:X}!");
-
-                return 0xff;
-            }
-
-            return bank[address];
-        }
-
-        byte readIconXram(byte[] bank, ushort address)
-        {
-            if (address > 0xf)
-            {
-                if (doSideEffects)
-                    _logger.LogDebug($"Read out of range of icon XRAM! Address: 0x{address:X}");
-
-                return 0xff;
-            }
-
-            if (address >= XramBank2Size)
-            {
-                if (doSideEffects)
-                    _logger.LogDebug($"Reading skipped XRAM 2 0x{address:X}!");
-
-                return 0xff;
-            }
-
-            return bank[address];
-        }
     }
 
     private void WriteMainMemory(ushort address, byte value)
@@ -305,47 +272,24 @@ public class Memory
 
     private void WriteXram(ushort address, byte value)
     {
-        Debug.Assert(address < 0x100);
-        switch (SFRs.Xbnk)
+        Debug.Assert(address < XramBank01Size);
+        if (GetXramBank(address) is { } bank)
         {
-            case 0:
-                writeMainXram(_xram0, address, value);
-                return;
-            case 1:
-                writeMainXram(_xram1, address, value);
-                return;
-            case 2:
-                writeIconXram(_xram2, address, value);
-                return;
-        }
-
-        _logger.LogDebug($"Writing to nonexistent XRAM bank {SFRs.Xbnk}! Address: 0x{address:X}");
-        return;
-
-        void writeMainXram(byte[] bank, ushort address, byte value)
-        {
-            if ((address & 0xf) is >= 0xc and <= 0xf)
-            {
-                _logger.LogDebug($"Writing skipped XRAM {SFRs.Xbnk} {address:X}!");
-                return;
-            }
-
             bank[address] = value;
+            return;
         }
 
-        void writeIconXram(byte[] bank, ushort address, byte value)
-        {
-            if (address is not (>= 0 and <= 5))
-            {
-                _logger.LogDebug($"Write out of range of icon XRAM {SFRs.Xbnk}! Address: 0x{address:X}");
-                // There is weird undocumented behavior around what this range does.
-                // Strictly, we should probably enable free reads and writes wherever they work on real hardware.
-                return;
-            }
-
-            bank[address] = value;
-        }
+        _logger.LogDebug($"Writing skipped XRAM {SFRs.Xbnk} {address:X}!");
     }
+
+    private byte[]? GetXramBank(ushort address) => SFRs.Xbnk switch
+    {
+        0 when (address & 0xf) < 0xc => _xram0,
+        1 when (address & 0xf) < 0xc => _xram1,
+        2 when address is <= 0x0b or (>= 0x10 and <= 0x1b)
+            or (>= 0x20 and <= 0x23) or (>= 0x30 and <= 0x33) => _xram2,
+        _ => null,
+    };
 }
 
 public enum StackValueKind : byte
