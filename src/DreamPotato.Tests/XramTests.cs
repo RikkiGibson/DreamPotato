@@ -56,10 +56,33 @@ public class XramTests
         Assert.Equal(0x52, memory.Read(0x190));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void LoadStatePreservesXramAndFollowingFields(bool legacy)
+    [Fact]
+    public void LoadV6StateMigratesXramAndAccumulatorParity()
+    {
+        // CpuState.bin was written by the V6 serializer at 4dce825, with blank
+        // ROM and flash. Its saved PSW has P clear despite the odd ACC value.
+        var path = Path.Combine(AppContext.BaseDirectory, "TestSource", "legacy-xram-v6.dpstate");
+        var loaded = new Vmu { DreamcastSlot = DreamcastSlot.Slot1 };
+        var cpu = loaded._cpu;
+        cpu.SFRs.Xbnk = 2;
+        cpu.Memory.Write(0x186, 0x7b);
+        cpu.Memory.Write(0x1b3, 0xef);
+
+        var result = loaded.LoadStateFromPath(path, saveOopsFile: false);
+
+        Assert.True(result.success, result.error);
+        Assert.Equal(0x10, cpu.Memory.Read(0x182));
+        Assert.Equal(0x61, cpu.Memory.Read(0x185));
+        Assert.Equal(0x00, cpu.Memory.Read(0x186));
+        Assert.Equal(0x00, cpu.Memory.Read(0x1b3));
+        Assert.Equal(0xc4, cpu.Memory.Direct_AccessWorkRam()[0x1ff]);
+        Assert.Equal(0x4321, cpu.Pc);
+        Assert.Equal(0x80, cpu.SFRs.Acc);
+        Assert.True(cpu.SFRs.Psw.P);
+    }
+
+    [Fact]
+    public void SaveAndLoadV7StatePreservesExpandedXramAndFollowingFields()
     {
         var source = new Vmu()._cpu;
         source.SFRs.Xbnk = 2;
@@ -69,30 +92,15 @@ public class XramTests
         source.Memory.Direct_WriteWorkRam(0x1ff, 0xc4);
         source.Pc = 0x4321;
 
-        using var cpuState = new MemoryStream();
-        source.SaveState(cpuState);
-
         var path = Path.GetTempFileName();
         try
         {
             using (var stream = File.Create(path))
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
-                archive.Comment = legacy ? "DreamPotatoSaveStateV6" : Vmu.SaveStateHeaderMessage;
+                archive.Comment = Vmu.SaveStateHeaderMessage;
                 using var entry = archive.CreateEntry(Vmu.SaveState_CpuStateFile).Open();
-                var bytes = cpuState.GetBuffer().AsSpan(0, (int)cpuState.Length);
-                if (legacy)
-                {
-                    // V6 layout: ROM, flash, instruction bank, main RAM, SFRs,
-                    // XRAM banks 0 and 1, then six bytes from bank 2.
-                    const int bank2Offset = 0x10000 + 0x20000 + 1 + 2 * 0x100 + 0x82 + 2 * 0x80;
-                    entry.Write(bytes[..(bank2Offset + 6)]);
-                    entry.Write(bytes[(bank2Offset + 0x34)..]);
-                }
-                else
-                {
-                    entry.Write(bytes);
-                }
+                source.SaveState(entry);
             }
 
             var loaded = new Vmu { DreamcastSlot = DreamcastSlot.Slot1 };
@@ -104,7 +112,7 @@ public class XramTests
             Assert.True(result.success, result.error);
             Assert.Equal(0x10, loaded._cpu.Memory.Read(0x182));
             Assert.Equal(0x61, loaded._cpu.Memory.Read(0x185));
-            Assert.Equal(legacy ? 0x00 : 0x7b, loaded._cpu.Memory.Read(0x1b3));
+            Assert.Equal(0x7b, loaded._cpu.Memory.Read(0x1b3));
             Assert.Equal(0xc4, loaded._cpu.Memory.Direct_AccessWorkRam()[0x1ff]);
             Assert.Equal(0x4321, loaded._cpu.Pc);
         }
