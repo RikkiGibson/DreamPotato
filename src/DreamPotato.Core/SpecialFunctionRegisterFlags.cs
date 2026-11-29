@@ -89,7 +89,7 @@ public struct Psw
         set => BitHelpers.WriteBit(ref _value, bit: 1, value);
     }
 
-    /// <summary>Accumulator (ACC) parity flag. VMD-45</summary>
+    /// <summary>Read-only in PSW. Set when ACC contains an odd number of set bits. VMD-45.</summary>
     public bool P
     {
         get => BitHelpers.ReadBit(_value, bit: 0);

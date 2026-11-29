@@ -5,6 +5,28 @@ namespace DreamPotato.Tests;
 public class ArithmeticTests
 {
     [Fact]
+    public void PswParityFollowsAccumulatorAndIgnoresPswWrites()
+    {
+        var cpu = new Cpu();
+        ReadOnlySpan<byte> instructions = [
+            OpcodeMask.MOV | AddressModeMask.Direct1, 0x00, 0x80, // ACC, odd parity
+            OpcodeMask.MOV | AddressModeMask.Direct1, 0x01, 0x82, // PSW, try clearing P
+            OpcodeMask.MOV | AddressModeMask.Direct1, 0x00, 0x81, // ACC, even parity
+            OpcodeMask.MOV | AddressModeMask.Direct1, 0x01, 0x41, // PSW, try setting P
+        ];
+        instructions.CopyTo(cpu.ROM);
+
+        cpu.Step();
+        Assert.Equal(0x01, cpu.Memory.Read(0x101));
+        cpu.Step();
+        Assert.Equal(0x83, cpu.Memory.Read(0x101));
+        cpu.Step();
+        Assert.Equal(0x82, cpu.Memory.Read(0x101));
+        cpu.Step();
+        Assert.Equal(0x40, cpu.Memory.Read(0x101));
+    }
+
+    [Fact]
     public void ADD_Immediate()
     {
         var cpu = new Cpu();
@@ -17,7 +39,7 @@ public class ArithmeticTests
 
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -36,7 +58,7 @@ public class ArithmeticTests
         Assert.False(cpu.SFRs.Psw.Cy);
         Assert.False(cpu.SFRs.Psw.Ac);
         Assert.False(cpu.SFRs.Psw.Ov);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(4, cpu.Pc);
@@ -71,7 +93,7 @@ public class ArithmeticTests
         Assert.True(cpu.SFRs.Psw.Cy);
         Assert.False(cpu.SFRs.Psw.Ac);
         Assert.True(cpu.SFRs.Psw.Ov);
-        Assert.Equal(0b1000_0100, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1000_0101, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -89,7 +111,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -109,7 +131,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b10, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b11, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -130,7 +152,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -151,7 +173,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -175,7 +197,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -199,7 +221,7 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -221,13 +243,13 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b1000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(84, cpu.SFRs.Acc);
         Assert.True(cpu.SFRs.Psw.Ac);
-        Assert.Equal(0b1001000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001001, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -249,13 +271,13 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b1000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(84, cpu.SFRs.Acc);
         Assert.True(cpu.SFRs.Psw.Ac);
-        Assert.Equal(0b1001000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001001, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -277,13 +299,13 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b1000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(84, cpu.SFRs.Acc);
         Assert.True(cpu.SFRs.Psw.Ac);
-        Assert.Equal(0b1001000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1001001, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -308,13 +330,13 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b1_0000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1_0001, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(84, cpu.SFRs.Acc);
         Assert.True(cpu.SFRs.Psw.Ac);
-        Assert.Equal(0b101_0000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b101_0001, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -339,13 +361,13 @@ public class ArithmeticTests
         cpu.Step();
         Assert.Equal(1, cpu.Pc);
         Assert.Equal(42, cpu.SFRs.Acc);
-        Assert.Equal(0b1_1000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b1_1001, (byte)cpu.SFRs.Psw);
 
         cpu.Step();
         Assert.Equal(2, cpu.Pc);
         Assert.Equal(84, cpu.SFRs.Acc);
         Assert.True(cpu.SFRs.Psw.Ac);
-        Assert.Equal(0b101_1000, (byte)cpu.SFRs.Psw);
+        Assert.Equal(0b101_1001, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -799,7 +821,7 @@ public class ArithmeticTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xfe, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xff, cpu.SFRs.Acc);
@@ -811,7 +833,7 @@ public class ArithmeticTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x01, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -865,7 +887,7 @@ public class ArithmeticTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(1, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0, cpu.SFRs.Acc);
@@ -877,7 +899,7 @@ public class ArithmeticTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(254, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]

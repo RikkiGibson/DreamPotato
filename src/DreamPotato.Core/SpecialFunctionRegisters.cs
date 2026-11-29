@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 
 namespace DreamPotato.Core;
 
@@ -70,6 +71,7 @@ public class SpecialFunctionRegisters
         _t1hr = (byte)readStream.ReadByte();
         _t1lr = (byte)readStream.ReadByte();
         readStream.ReadExactly(_rawMemory);
+        UpdateAccumulatorParity();
     }
 
     public byte Read(byte address, bool doSideEffects = true)
@@ -125,6 +127,15 @@ public class SpecialFunctionRegisters
 
         switch (address)
         {
+            case Ids.Acc:
+                _rawMemory[address] = value;
+                UpdateAccumulatorParity();
+                return;
+
+            case Ids.Psw:
+                value = (byte)((value & 0xfe) | (_rawMemory[address] & 1));
+                goto default;
+
             case Ids.Rr0 or Ids.Rr1 or Ids.Rr2 or Ids.Rr3:
                 // VMU experiment 0101, batch 0007, verified one bit at each address.
                 var protectedBits = address switch
@@ -386,11 +397,16 @@ public class SpecialFunctionRegisters
     }
 
     /// <summary>Program status word. VMD-52</summary>
-    // TODO: operations which modify Acc are supposed to set or reset P accordingly.
     public Psw Psw
     {
         get => new(Read(Ids.Psw));
         set => Write(Ids.Psw, (byte)value);
+    }
+
+    private void UpdateAccumulatorParity()
+    {
+        var parity = BitOperations.PopCount((uint)_rawMemory[Ids.Acc]) & 1;
+        _rawMemory[Ids.Psw] = (byte)((_rawMemory[Ids.Psw] & 0xfe) | parity);
     }
 
     /// <summary>B register. VMD-51</summary>

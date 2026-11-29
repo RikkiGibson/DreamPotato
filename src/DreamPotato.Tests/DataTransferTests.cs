@@ -251,28 +251,28 @@ public class DataTransferTests
         Assert.Equal(0x02, cpu.Memory.Read(3));
         Assert.Equal(0xfd, cpu.SFRs.Acc);
         Assert.Equal(0xff, cpu.SFRs.B);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x00, cpu.Memory.Read(2));
         Assert.Equal(0x02, cpu.Memory.Read(3));
         Assert.Equal(0xfd, cpu.SFRs.Acc);
         Assert.Equal(0xfc, cpu.SFRs.B);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x00, cpu.Memory.Read(2));
         Assert.Equal(0x02, cpu.Memory.Read(3));
         Assert.Equal(0xfb, cpu.SFRs.Acc);
         Assert.Equal(0xfc, cpu.SFRs.B);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x00, cpu.Memory.Read(2));
         Assert.Equal(0x02, cpu.Memory.Read(3));
         Assert.Equal(0xfb, cpu.SFRs.Acc);
         Assert.Equal(0xfa, cpu.SFRs.B);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
@@ -329,7 +329,7 @@ public class DataTransferTests
 
         Assert.Equal(2, cpu.Step());
         Assert.Equal(0x57, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(2, cpu.Step());
         Assert.Equal(0x03, cpu.SFRs.Acc);
@@ -337,7 +337,7 @@ public class DataTransferTests
 
         Assert.Equal(2, cpu.Step());
         Assert.Equal(0xea, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]
