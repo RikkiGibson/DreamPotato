@@ -1616,24 +1616,20 @@ public class Cpu
 
     private void Op_POP(Instruction inst)
     {
-        if (StackData.Count > 0)
+        var stackValue = StackData.Pop();
+        if (stackValue.Kind != StackValueKind.Push)
+            Logger.LogDebug($"{inst} encountered debugger stack kind '{stackValue.Kind}'");
+
+        if (stackValue.Kind is StackValueKind.CallReturn or StackValueKind.InterruptReturn)
         {
-            var stackValue = StackData.Pop();
-            if (stackValue.Kind is StackValueKind.CallReturn or StackValueKind.InterruptReturn)
+            // POP removes the high byte of the return address first.
+            StackData.Push(stackValue with
             {
-                // POP removes the high byte of the return address first.
-                StackData.Push(stackValue with
-                {
-                    Kind = StackValueKind.Push,
-                    Interrupt = Interrupts.None,
-                    Value = (ushort)(stackValue.Value & 0xff),
-                    Offset = unchecked((byte)(stackValue.Offset - 1)),
-                });
-            }
-            else if (stackValue.Kind != StackValueKind.Push)
-            {
-                Logger.LogError($"{inst} read an unexpected stack value of kind '{stackValue.Kind}'");
-            }
+                Kind = StackValueKind.Push,
+                Interrupt = Interrupts.None,
+                Value = (ushort)(stackValue.Value & 0xff),
+                Offset = unchecked((byte)(stackValue.Offset - 1)),
+            });
         }
 
         // (d9) <- ((SP)), (SP) <- (SP) - 1
