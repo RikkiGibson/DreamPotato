@@ -1616,11 +1616,25 @@ public class Cpu
 
     private void Op_POP(Instruction inst)
     {
-        var stackValue = StackData.Pop();
-        // TODO: As-is, the StackData is corrupted at this point.
-        // If this stack entry is an address, we should probably edit the entry to hold the remaining value
-        if (stackValue.Kind != StackValueKind.Push)
-            Logger.LogError($"{inst} read an unexpected stack value of kind '{stackValue.Kind}'");
+        if (StackData.Count > 0)
+        {
+            var stackValue = StackData.Pop();
+            if (stackValue.Kind is StackValueKind.CallReturn or StackValueKind.InterruptReturn)
+            {
+                // POP removes the high byte of the return address first.
+                StackData.Push(stackValue with
+                {
+                    Kind = StackValueKind.Push,
+                    Interrupt = Interrupts.None,
+                    Value = (ushort)(stackValue.Value & 0xff),
+                    Offset = unchecked((byte)(stackValue.Offset - 1)),
+                });
+            }
+            else if (stackValue.Kind != StackValueKind.Push)
+            {
+                Logger.LogError($"{inst} read an unexpected stack value of kind '{stackValue.Kind}'");
+            }
+        }
 
         // (d9) <- ((SP)), (SP) <- (SP) - 1
         var dAddress = GetOperandAddress(inst.Parameters[0], inst.Arg0);

@@ -404,6 +404,37 @@ public class DataTransferTests
         Assert.Empty(cpu.StackData);
     }
 
+    [Theory]
+    [InlineData(StackValueKind.CallReturn, 0x80)]
+    [InlineData(StackValueKind.InterruptReturn, 0x80)]
+    [InlineData(StackValueKind.CallReturn, 0xfe)]
+    public void POP_ReturnAddressKeepsRemainingStackByte(StackValueKind kind, byte stackBase)
+    {
+        var cpu = new Cpu();
+        ReadOnlySpan<byte> instructions = [
+            OpcodeMask.POP, 0x20,
+            OpcodeMask.POP, 0x21,
+        ];
+        instructions.CopyTo(cpu.ROM);
+        cpu.SFRs.Sp = stackBase;
+        cpu.Memory.PushStack(0x34);
+        cpu.Memory.PushStack(0x12);
+        cpu.StackData.Add(cpu.MakeStackEntry(kind, source: 0x1000, value: 0x1234));
+
+        Assert.Equal(2, cpu.Step());
+        Assert.Equal(0x12, cpu.Memory.Read(0x20));
+        var remaining = Assert.Single(cpu.StackData);
+        Assert.Equal(StackValueKind.Push, remaining.Kind);
+        Assert.Equal(0x34, remaining.Value);
+        Assert.Equal(stackBase + 1, remaining.Offset);
+        Assert.Equal(remaining.Offset, cpu.SFRs.Sp);
+
+        Assert.Equal(2, cpu.Step());
+        Assert.Equal(0x34, cpu.Memory.Read(0x21));
+        Assert.Equal(stackBase, cpu.SFRs.Sp);
+        Assert.Empty(cpu.StackData);
+    }
+
     [Fact]
     public void XCH_Direct_Example1()
     {
