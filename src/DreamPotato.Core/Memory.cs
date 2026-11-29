@@ -356,7 +356,7 @@ public enum StackValueKind : byte
     /// </summary>
     Unknown,
 
-    /// <summary>A value added using the PUSH instruction.</summary>
+    /// <summary>A byte from PUSH or the remaining low byte of a partially popped return address.</summary>
     Push,
 
     /// <summary>Return address of a CALL or similar instruction.</summary>
@@ -372,7 +372,7 @@ public enum StackValueKind : byte
 /// </param>
 /// <param name="Source">
 /// Meaning depends on the Kind.
-/// - Push: the operand of the 'PUSH d9' instruction.
+/// - Push: the operand of the 'PUSH d9' instruction or the original return entry's source.
 /// - CallReturn: the address of the associated CALL instruction
 /// - InterruptReturn: address of the instruction being executed when we were interrupted. Sometimes the same as 'Value'.
 /// </param>
