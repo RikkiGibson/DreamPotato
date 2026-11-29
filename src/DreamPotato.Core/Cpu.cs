@@ -1305,15 +1305,8 @@ public class Cpu
         psw.Cy = sum > byte.MaxValue;
         psw.Ac = (lhs & 0xf) + carry + (rhs & 0xf) > 0xf;
 
-        // Overflow occurs if either:
-        // - both operands had MSB set (i.e. were two's complement negative), but the result has the MSB cleared.
-        // - both operands had MSB cleared (i.e. were two's complement positive), but the result has the MSB set.
-        psw.Ov = (BitHelpers.ReadBit((byte)(lhs + carry), bit: 7), BitHelpers.ReadBit(rhs, bit: 7), BitHelpers.ReadBit(result, bit: 7)) switch
-        {
-            (true, true, false) => true,
-            (false, false, true) => true,
-            _ => false
-        };
+        var signedSum = (sbyte)lhs + (sbyte)rhs + carry;
+        psw.Ov = signedSum is < sbyte.MinValue or > sbyte.MaxValue;
 
         SFRs.Psw = psw;
         Logger.LogTrace(DisplayArithmetic(inst, result, psw), LogCategories.Instructions);
@@ -1364,16 +1357,8 @@ public class Cpu
         psw.Cy = sum < 0;
         psw.Ac = (lhs & 0xf) - carry - (rhs & 0xf) < 0;
 
-        // Overflow occurs if either:
-        // - subtracting a negative changes the sign from negative to positive
-        // - first operand has MSB set (negative number), second operand has MSB cleared (positive number), and the result has the MSB cleared (positive number).
-        // - first operand has MSB cleared (positive number), second operand has MSB set (negative number), and the result has the MSB set (negative number).
-        psw.Ov = (BitHelpers.ReadBit((byte)(lhs + carry), bit: 7), BitHelpers.ReadBit(rhs, bit: 7), BitHelpers.ReadBit(result, bit: 7)) switch
-        {
-            (true, false, false) => true,
-            (false, true, true) => true,
-            _ => false
-        };
+        var signedDifference = (sbyte)lhs - (sbyte)rhs - carry;
+        psw.Ov = signedDifference is < sbyte.MinValue or > sbyte.MaxValue;
 
         SFRs.Psw = psw;
         Logger.LogTrace(DisplayArithmetic(inst, result, psw), LogCategories.Instructions);

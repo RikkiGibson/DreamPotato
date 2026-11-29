@@ -4,6 +4,32 @@ namespace DreamPotato.Tests;
 
 public class ArithmeticTests
 {
+    [Theory]
+    [InlineData(OpcodeMask.ADDC, false, 0x00, 0x0f, 0x10, 0x43)]
+    [InlineData(OpcodeMask.ADDC, true, 0x00, 0x0f, 0x10, 0x43)]
+    [InlineData(OpcodeMask.ADDC, false, 0x7f, 0x00, 0x80, 0x47)]
+    [InlineData(OpcodeMask.ADDC, true, 0x7f, 0x00, 0x80, 0x47)]
+    [InlineData(OpcodeMask.ADDC, false, 0x00, 0x7f, 0x80, 0x47)]
+    [InlineData(OpcodeMask.ADDC, false, 0x80, 0x7f, 0x00, 0xc2)]
+    [InlineData(OpcodeMask.SUBC, false, 0x00, 0x7f, 0x80, 0xc3)]
+    [InlineData(OpcodeMask.SUBC, false, 0x7f, 0x80, 0xfe, 0x87)]
+    public void ArithmeticWithCarrySetsCpuVisibleFlags(byte opcode, bool direct, byte lhs, byte rhs,
+                                                       byte result, byte flags)
+    {
+        const byte operandAddress = 0x22;
+        var cpu = new Cpu();
+        cpu.ROM[0] = (byte)(opcode | (direct ? AddressModeMask.Direct0 : AddressModeMask.Immediate));
+        cpu.ROM[1] = direct ? operandAddress : rhs;
+        cpu.Memory.Write(0x100, lhs);
+        cpu.Memory.Write(0x101, 0x82); // Carry set, main RAM bank 1.
+        cpu.Memory.Write(operandAddress, rhs);
+
+        cpu.Step();
+
+        Assert.Equal(result, cpu.Memory.Read(0x100));
+        Assert.Equal(flags, cpu.Memory.Read(0x101));
+    }
+
     [Fact]
     public void PswParityFollowsAccumulatorAndIgnoresPswWrites()
     {
