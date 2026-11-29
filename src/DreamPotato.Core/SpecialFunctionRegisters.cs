@@ -125,6 +125,17 @@ public class SpecialFunctionRegisters
 
         switch (address)
         {
+            case Ids.Rr0 or Ids.Rr1 or Ids.Rr2 or Ids.Rr3:
+                // VMU experiment 0101, batch 0007, verified one bit at each address.
+                var protectedBits = address switch
+                {
+                    Ids.Rr0 => 0x04,
+                    Ids.Rr3 => 0x08,
+                    _ => 0x01,
+                };
+                value = (byte)((value & ~protectedBits) | (_rawMemory[address] & protectedBits));
+                goto default;
+
             case Ids.Vtrbf:
                 writeWorkRam(value);
                 return;
