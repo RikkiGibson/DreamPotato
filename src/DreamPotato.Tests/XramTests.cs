@@ -57,28 +57,27 @@ public class XramTests
     }
 
     [Fact]
-    public void LoadV6StateMigratesXramAndAccumulatorParity()
+    public void LoadV6StateRejectsUnsupportedVersion()
     {
-        // CpuState.bin was written by the V6 serializer at 4dce825, with blank
-        // ROM and flash. Its saved PSW has P clear despite the odd ACC value.
-        var path = Path.Combine(AppContext.BaseDirectory, "TestSource", "legacy-xram-v6.dpstate");
-        var loaded = new Vmu { DreamcastSlot = DreamcastSlot.Slot1 };
-        var cpu = loaded._cpu;
-        cpu.SFRs.Xbnk = 2;
-        cpu.Memory.Write(0x186, 0x7b);
-        cpu.Memory.Write(0x1b3, 0xef);
+        var path = Path.GetTempFileName();
+        try
+        {
+            using (var stream = File.Create(path))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
+                archive.Comment = "DreamPotatoSaveStateV6";
+            }
 
-        var result = loaded.LoadStateFromPath(path, saveOopsFile: false);
+            var loaded = new Vmu { DreamcastSlot = DreamcastSlot.Slot1 };
+            var result = loaded.LoadStateFromPath(path, saveOopsFile: false);
 
-        Assert.True(result.success, result.error);
-        Assert.Equal(0x10, cpu.Memory.Read(0x182));
-        Assert.Equal(0x61, cpu.Memory.Read(0x185));
-        Assert.Equal(0x00, cpu.Memory.Read(0x186));
-        Assert.Equal(0x00, cpu.Memory.Read(0x1b3));
-        Assert.Equal(0xc4, cpu.Memory.Direct_AccessWorkRam()[0x1ff]);
-        Assert.Equal(0x4321, cpu.Pc);
-        Assert.Equal(0x80, cpu.SFRs.Acc);
-        Assert.True(cpu.SFRs.Psw.P);
+            Assert.False(result.success);
+            Assert.Contains("Outdated 'DreamPotatoSaveStateV6' is not supported.", result.error);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

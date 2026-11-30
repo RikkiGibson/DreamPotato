@@ -59,8 +59,8 @@ Download the latest bits from the [Releases](https://github.com/RikkiGibson/Drea
 
 ### Save State Compatibility
 
-DreamPotato writes V7 save states with the full contents of XRAM bank 2. It also
-loads V6 save states, initializing the additional bank 2 RAM to zero.
+DreamPotato writes V7 save states with the full contents of XRAM bank 2.
+V6 and earlier save states are incompatible with this format.
 
 ### Open Folder
 

@@ -45,7 +45,6 @@ public class Memory
     internal readonly SpecialFunctionRegisters SFRs;
 
     internal const int XramBank01Size = 0x80;
-    private const int LegacyXramBank2Size = 6;
     private const int XramBank2Size = 0x34;
 
     /// <summary>
@@ -98,22 +97,14 @@ public class Memory
         writeStream.Write(_workRam);
     }
 
-    internal void LoadState(Stream readStream, bool legacyXram2)
+    internal void LoadState(Stream readStream)
     {
         readStream.ReadExactly(_mainRam0);
         readStream.ReadExactly(_mainRam1);
         SFRs.LoadState(readStream);
         readStream.ReadExactly(_xram0);
         readStream.ReadExactly(_xram1);
-        if (legacyXram2)
-        {
-            readStream.ReadExactly(_xram2.AsSpan(0, LegacyXramBank2Size));
-            _xram2.AsSpan(LegacyXramBank2Size).Clear();
-        }
-        else
-        {
-            readStream.ReadExactly(_xram2);
-        }
+        readStream.ReadExactly(_xram2);
         readStream.ReadExactly(_workRam);
     }
 

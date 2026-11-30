@@ -389,7 +389,6 @@ public class Vmu
     public const string RomFileName = "american_v1.05.bin";
     public const string SaveStateHeaderMessage = $"DreamPotatoSaveStateV{SaveStateVersion}";
     public const string SaveStateVersion = "7";
-    private const string LegacySaveStateHeaderMessage = "DreamPotatoSaveStateV6";
     public string RomFilePath => Path.Combine(EmbeddedDataFolder, RomFileName);
 
     public static string GetSaveStatePath(string loadedFilePath, string id)
@@ -461,15 +460,14 @@ public class Vmu
         {
             using var readStream = File.OpenRead(filePath);
             using var zipArchive = new ZipArchive(readStream);
-            bool legacyXram2 = zipArchive.Comment == LegacySaveStateHeaderMessage;
-            if (!legacyXram2 && zipArchive.Comment != SaveStateHeaderMessage)
-                return (success: false, $"Save state '{zipArchive.Comment}' is not supported. Expected '{SaveStateHeaderMessage}' or '{LegacySaveStateHeaderMessage}'.");
+            if (zipArchive.Comment != SaveStateHeaderMessage)
+                return (success: false, $"Outdated '{zipArchive.Comment}' is not supported. Expected '{SaveStateHeaderMessage}'.");
 
             if (zipArchive.GetEntry(SaveState_CpuStateFile) is not { } cpuStateEntry)
                 return (success: false, $"'{SaveState_CpuStateFile}' not found.");
 
             using var cpuStateStream = cpuStateEntry.Open();
-            _cpu.LoadState(cpuStateStream, legacyXram2);
+            _cpu.LoadState(cpuStateStream);
             return (true, null);
         }
         catch (FileNotFoundException)

@@ -271,7 +271,7 @@ public class Cpu
         }
     }
 
-    internal void LoadState(Stream readStream, bool legacyXram2)
+    internal void LoadState(Stream readStream)
     {
         // TODO: do some kind of search of InstructionMap
         // to remove instructions which are no longer present in the binary?
@@ -306,7 +306,7 @@ public class Cpu
             RandomAccess.Write(VmuFileHandle, Flash, fileOffset: 0);
 
         CurrentInstructionBankId = (InstructionBank)readStream.ReadByte();
-        Memory.LoadState(readStream, legacyXram2);
+        Memory.LoadState(readStream);
 
         Span<byte> buffer = [0, 0, 0, 0, 0, 0, 0, 0];
         Pc = readUInt16(buffer);
