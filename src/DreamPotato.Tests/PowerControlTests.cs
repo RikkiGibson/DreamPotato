@@ -23,4 +23,15 @@ public class PowerControlTests
 
         Assert.Equal(0xfc, cpu.SFRs.Acc);
     }
+
+    [Theory]
+    [InlineData(0x81, 0xcd)]
+    [InlineData(0x01, 0x4d)]
+    [InlineData(0xa1, 0xed)]
+    public void OscillatorControlReadsReservedBitsHigh(byte control, byte readback)
+    {
+        var cpu = new Cpu();
+        cpu.Memory.Write(0x10e, control);
+        Assert.Equal(readback, cpu.Memory.Read(0x10e));
+    }
 }

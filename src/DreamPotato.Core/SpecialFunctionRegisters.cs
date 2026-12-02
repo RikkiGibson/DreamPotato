@@ -84,6 +84,10 @@ public class SpecialFunctionRegisters
             case Ids.Pcon:
                 return (byte)(_rawMemory[address] | 0xfc);
 
+            case Ids.Ocr:
+                // OCR bits 6, 3, and 2 read high (VMD-156).
+                return (byte)(_rawMemory[address] | 0x4c);
+
             // General note:
             // "breakpoint holders" are used in various parts of this codebase, because a conditional breakpoint in a hot path
             // like the 'default' case of this method, makes the debugger run really slowly.
