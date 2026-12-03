@@ -1381,12 +1381,18 @@ public class Cpu
         Pc += inst.Size;
     }
 
+    private const ushort WorkRamDataAddress = 0x100 + SpecialFunctionRegisterIds.Vtrbf;
+
+    // The write advances the WRAM cursor for a read-modify-write instruction.
+    private byte ReadForWrite(ushort address)
+        => Memory.Read(address, doSideEffects: address != WorkRamDataAddress);
+
     private void Op_INC(Instruction inst)
     {
         // (operand) <- (operand) + 1
         // (could be either direct or indirect)
         var address = GetOperandAddress(inst.Parameters[0], inst.Arg0);
-        var operand = ReadRam(address);
+        var operand = ReadForWrite(address);
         operand++;
         WriteRam(address, operand);
 #if DEBUG
@@ -1403,7 +1409,7 @@ public class Cpu
         // (operand) <- (operand) - 1
         // (could be either direct or indirect)
         var address = GetOperandAddress(inst.Parameters[0], inst.Arg0);
-        var operand = ReadRam(address);
+        var operand = ReadForWrite(address);
         operand--;
         WriteRam(address, operand);
 #if DEBUG
@@ -1648,7 +1654,7 @@ public class Cpu
         // (ACC) <--> ((Rj)) j = 0, 1, 2, 3
         var address = GetOperandAddress(inst.Parameters[0], inst.Arg0);
         var oldAcc = SFRs.Acc;
-        var newAcc = ReadRam(address);
+        var newAcc = ReadForWrite(address);
         WriteRam(address, SFRs.Acc);
         SFRs.Acc = newAcc;
         Logger.LogTrace($"{inst} Acc={newAcc:X} ({address:X})={oldAcc:X} Rambk0={SFRs.Psw.Rambk0.AsBinary()}", LogCategories.Instructions);
@@ -1747,16 +1753,29 @@ public class Cpu
         var b3 = (byte)inst.Arg1;
         var r8 = (sbyte)inst.Arg2;
 
-        var d_value = ReadRam(d9);
-        var new_d_value = d_value;
-        BitHelpers.WriteBit(ref new_d_value, bit: b3, value: false);
-        Logger.LogTrace($"{inst} value={d_value:X}", LogCategories.Instructions);
+        var value = ReadRam(d9);
+        var taken = BitHelpers.ReadBit(value, b3);
+        Logger.LogTrace($"{inst} value={value:X}", LogCategories.Instructions);
 
         Pc += inst.Size;
-        if (d_value != new_d_value)
+        if (taken)
             Pc = (ushort)(Pc + r8);
 
-        WriteRam(d9, new_d_value);
+        if (d9 == WorkRamDataAddress)
+        {
+            // The test advances once. A taken branch clears the bit at the
+            // resulting cursor, while an untaken branch only advances it.
+            if (!taken)
+            {
+                ReadRam(d9);
+                return;
+            }
+
+            value = Memory.Read(d9, doSideEffects: false);
+        }
+
+        BitHelpers.WriteBit(ref value, bit: b3, value: false);
+        WriteRam(d9, value);
     }
 
     /// <summary>Branch near relative address if direct bit is zero ("negative")</summary>
@@ -1780,7 +1799,7 @@ public class Cpu
         // (PC) <- (PC) + 3, (d9) = (d9)-1, if (d9) != 0 then (PC) <- (PC) + r8
         // (PC) <- (PC) + 3, ((Ri)) = ((Ri))-1, if ((Ri)) != 0 then (PC) <- (PC) + r8
         var address = GetOperandAddress(inst.Parameters[0], inst.Arg0);
-        var value = ReadRam(address);
+        var value = ReadForWrite(address);
         var r8 = (sbyte)inst.Arg1;
 
         --value;
@@ -1991,7 +2010,7 @@ public class Cpu
         // (d9, b3) <- 0
         var d9 = inst.Arg0;
         var b3 = (byte)inst.Arg1;
-        var memory = ReadRam(d9);
+        var memory = ReadForWrite(d9);
         BitHelpers.WriteBit(ref memory, bit: b3, value: false);
         WriteRam(d9, memory);
         Logger.LogTrace($"{inst} value={memory:X}", LogCategories.Instructions);
@@ -2004,7 +2023,7 @@ public class Cpu
         // (d9, b3) <- 1
         var d9 = inst.Arg0;
         var b3 = (byte)inst.Arg1;
-        var memory = ReadRam(d9);
+        var memory = ReadForWrite(d9);
         BitHelpers.WriteBit(ref memory, bit: b3, value: true);
         WriteRam(d9, memory);
         Logger.LogTrace($"{inst} value={memory:X}", LogCategories.Instructions);
@@ -2017,7 +2036,7 @@ public class Cpu
         // (d9, b3) <- !(d9, b3)
         var d9 = inst.Arg0;
         var b3 = (byte)inst.Arg1;
-        var memory = ReadRam(d9);
+        var memory = ReadForWrite(d9);
         var bit = BitHelpers.ReadBit(memory, b3);
         BitHelpers.WriteBit(ref memory, bit: b3, value: !bit);
         WriteRam(d9, memory);
