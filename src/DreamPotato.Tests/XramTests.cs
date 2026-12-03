@@ -81,7 +81,7 @@ public class XramTests
     }
 
     [Fact]
-    public void SaveAndLoadV7StatePreservesExpandedXramAndFollowingFields()
+    public void SaveAndLoadStatePreservesExpandedXramAndFollowingFields()
     {
         var source = new Vmu()._cpu;
         source.SFRs.Xbnk = 2;
@@ -89,6 +89,8 @@ public class XramTests
         source.Memory.Write(0x185, 0x61);
         source.Memory.Write(0x1b3, 0x7b);
         source.Memory.Direct_WriteWorkRam(0x1ff, 0xc4);
+        source.SFRs.Acc = 0x07;
+        source.SFRs.Psw = source.SFRs.Psw with { Cy = true };
         source.Pc = 0x4321;
 
         var path = Path.GetTempFileName();
@@ -113,6 +115,9 @@ public class XramTests
             Assert.Equal(0x61, loaded._cpu.Memory.Read(0x185));
             Assert.Equal(0x7b, loaded._cpu.Memory.Read(0x1b3));
             Assert.Equal(0xc4, loaded._cpu.Memory.Direct_AccessWorkRam()[0x1ff]);
+            Assert.Equal(0x07, loaded._cpu.SFRs.Acc);
+            Assert.True(loaded._cpu.SFRs.Psw.P);
+            Assert.True(loaded._cpu.SFRs.Psw.Cy);
             Assert.Equal(0x4321, loaded._cpu.Pc);
         }
         finally

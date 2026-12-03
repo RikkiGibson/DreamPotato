@@ -4,8 +4,6 @@ namespace DreamPotato.Tests;
 
 public class RrWriteTests
 {
-    // VMU experiment 0101, physical batch 0007. Each row is one launch on
-    // the undocked translucent blue VMU, starting from RR0–RR3 = 00 00 00 21.
     [Theory]
     [InlineData(0x022, 0x01, 0x5a, 0x5b, 0x5b)]
     [InlineData(0x168, 0x04, 0x00, 0x04, 0x00)]
@@ -19,7 +17,7 @@ public class RrWriteTests
         cpu.SFRs.Ie = new();
         cpu.SFRs.Psw = cpu.SFRs.Psw with { Rambk0 = true };
         cpu.Memory.Write(0x022, 0x5a);
-        cpu.Memory.Write(0x16b, 0x21); // Seed the captured RR3 value with bit 3 clear.
+        cpu.Memory.Write(0x16b, 0x21); // Seed RR3 with bit 3 clear.
 
         const byte delayIterations = 127;
         var mode = address < 0x100 ? AddressModeMask.Direct0 : AddressModeMask.Direct1;

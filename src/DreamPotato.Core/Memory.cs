@@ -60,7 +60,7 @@ public class Memory
     private readonly byte[] _xram1 = new byte[XramBank01Size];
 
     /// <summary>
-    /// Video memory. Bank 2, 0x180-0x1b3. Indexed by address offset, including gaps.
+    /// Video memory (icons). Bank 2, 0x180-0x1b3. Indexed by address offset, including gaps.
     /// </summary>
     private readonly byte[] _xram2 = new byte[XramBank2Size];
 

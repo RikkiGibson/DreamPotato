@@ -71,7 +71,6 @@ public class SpecialFunctionRegisters
         _t1hr = (byte)readStream.ReadByte();
         _t1lr = (byte)readStream.ReadByte();
         readStream.ReadExactly(_rawMemory);
-        UpdateAccumulatorParity();
     }
 
     public byte Read(byte address, bool doSideEffects = true)
@@ -81,6 +80,7 @@ public class SpecialFunctionRegisters
         switch (address)
         {
             case 0x16 or 0x17 or 0x19 or 0x1e or 0x1f:
+                // Unassigned addresses in the timer register range.
                 return 0xff;
 
             case Ids.Vtrbf:
@@ -132,15 +132,17 @@ public class SpecialFunctionRegisters
         {
             case Ids.Acc:
                 _rawMemory[address] = value;
-                UpdateAccumulatorParity();
+                var parity = BitOperations.PopCount(value) & 1;
+                _rawMemory[Ids.Psw] = (byte)((_rawMemory[Ids.Psw] & 0xfe) | parity);
                 return;
 
             case Ids.Psw:
+                // Parity follows the accumulator and is read-only in PSW.
                 value = (byte)((value & 0xfe) | (_rawMemory[address] & 1));
                 goto default;
 
             case Ids.Rr0 or Ids.Rr1 or Ids.Rr2 or Ids.Rr3:
-                // VMU experiment 0101, batch 0007, verified one bit at each address.
+                // Preserve the read-only bits on CPU writes.
                 var protectedBits = address switch
                 {
                     Ids.Rr0 => 0x04,
@@ -404,12 +406,6 @@ public class SpecialFunctionRegisters
     {
         get => new(Read(Ids.Psw));
         set => Write(Ids.Psw, (byte)value);
-    }
-
-    private void UpdateAccumulatorParity()
-    {
-        var parity = BitOperations.PopCount((uint)_rawMemory[Ids.Acc]) & 1;
-        _rawMemory[Ids.Psw] = (byte)((_rawMemory[Ids.Psw] & 0xfe) | parity);
     }
 
     /// <summary>B register. VMD-51</summary>

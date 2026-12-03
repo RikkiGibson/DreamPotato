@@ -59,8 +59,8 @@ Download the latest bits from the [Releases](https://github.com/RikkiGibson/Drea
 
 ### Save State Compatibility
 
-DreamPotato writes V7 save states with the full contents of XRAM bank 2.
-V6 and earlier save states are incompatible with this format.
+DreamPotato supports loading save states in the current save-state format.
+To preserve flash memory from an older save state, load it in the version of DreamPotato that created it and use **Save As** to export a `.vmu` file.
 
 ### Open Folder
 
