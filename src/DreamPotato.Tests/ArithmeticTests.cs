@@ -958,29 +958,25 @@ public class ArithmeticTests
         Assert.False(cpu.SFRs.Psw.Ov);
     }
 
-    [Fact]
-    public void DIV_Example2()
+    [Theory]
+    [InlineData(0xa5, 0x5a, true)]
+    [InlineData(0x80, 0x01, false)]
+    [InlineData(0xff, 0xff, true)]
+    public void DIV_ZeroDivisorReturnsOldLowByteInB(byte acc, byte low, bool auxiliaryCarry)
     {
-        // VMC-171
         var cpu = new Cpu();
-        ReadOnlySpan<byte> instructions = [
-            OpcodeMask.DIV
-        ];
-        instructions.CopyTo(cpu.ROM);
-
-        cpu.SFRs.Psw = new() { Cy = true, Ac = true, Ov = true };
-
-        // 0x0705 * 0x10 = 0x007050
-        cpu.SFRs.Acc = 0x07;
-        cpu.SFRs.C = 0x10;
-        cpu.SFRs.B = 0x00;
+        cpu.ROM[0] = OpcodeMask.DIV;
+        cpu.SFRs.Psw = new() { Cy = true, Ac = auxiliaryCarry };
+        cpu.SFRs.Acc = acc;
+        cpu.SFRs.C = low;
+        cpu.SFRs.B = 0;
 
         Assert.Equal(7, cpu.Step());
-        Assert.Equal(0x00, cpu.SFRs.B);
-        Assert.Equal(0xFF, cpu.SFRs.Acc);
-        Assert.Equal(0x10, cpu.SFRs.C);
+        Assert.Equal(low, cpu.SFRs.B);
+        Assert.Equal(0xff, cpu.SFRs.Acc);
+        Assert.Equal(0xff, cpu.SFRs.C);
         Assert.False(cpu.SFRs.Psw.Cy);
-        Assert.True(cpu.SFRs.Psw.Ac);
+        Assert.Equal(auxiliaryCarry, cpu.SFRs.Psw.Ac);
         Assert.True(cpu.SFRs.Psw.Ov);
     }
 

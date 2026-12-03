@@ -1435,7 +1435,9 @@ public class Cpu
         var psw = SFRs.Psw;
         if (SFRs.B == 0)
         {
+            SFRs.B = SFRs.C;
             SFRs.Acc = 0xff;
+            SFRs.C = 0xff;
             psw.Ov = true;
         }
         else
