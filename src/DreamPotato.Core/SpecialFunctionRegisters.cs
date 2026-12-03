@@ -90,6 +90,10 @@ public class SpecialFunctionRegisters
                 }
                 goto default;
 
+            case Ids.Ext:
+                // VMD-40 marks the upper four bits as nonexistent.
+                return (byte)(_rawMemory[address] | 0xf0);
+
             case Ids.P3:
                 { // breakpoint holder
                 }
@@ -440,7 +444,7 @@ public class SpecialFunctionRegisters
     /// <summary>External memory control register. Undocumented.</summary>
     public Ext Ext
     {
-        get => new(Read(Ids.Ext));
+        get => new(_rawMemory[Ids.Ext]);
         set => Write(Ids.Ext, (byte)value);
     }
 
