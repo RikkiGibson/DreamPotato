@@ -86,6 +86,16 @@ public class SpecialFunctionRegisters
             case Ids.Vtrbf:
                 return readWorkRam();
 
+            case Ids.Pcon:
+                // Bits 7–2 read back as 1s.
+                // https://vmudev.net/sfrs.html#pcon
+                return (byte)(_rawMemory[address] | 0xfc);
+
+            case Ids.Ocr:
+                // OCR bits 6, 3, and 2 read back as 1s.
+                // https://vmudev.net/sfrs.html#ocr
+                return (byte)(_rawMemory[address] | 0x4c);
+
             // General note:
             // "breakpoint holders" are used in various parts of this codebase, because a conditional breakpoint in a hot path
             // like the 'default' case of this method, makes the debugger run really slowly.
@@ -227,6 +237,7 @@ public class SpecialFunctionRegisters
 
             case Ids.Pcon:
                 _cpu.MarkInterruptsNotReady();
+                value &= 0x03;
                 var oldPcon = new Pcon(_rawMemory[address]);
                 var newPcon = new Pcon(value);
                 if (!oldPcon.HaltMode != newPcon.HaltMode)
