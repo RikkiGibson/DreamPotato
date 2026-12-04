@@ -313,7 +313,6 @@ public struct Vccr
     }
 
     /// <summary>When set to 1, XRAM memory access is disabled (read and write). When reset to 0, XRAM memory access is enabled.</summary>
-    // TODO: actually block user code from updating XRAM under these conditions, or at least log the problem.
     // TODO: log if XRAM is written while quartz oscillator is used for system clock. The real hardware requires the RC or CF oscillators be used instead.
     public bool XramAccessControl
     {

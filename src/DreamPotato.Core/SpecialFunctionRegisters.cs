@@ -105,6 +105,13 @@ public class SpecialFunctionRegisters
                 }
                 goto default;
 
+            case Ids.Mcr:
+            case Ids.Vccr:
+                return 0xff;
+
+            case Ids.Xbnk:
+                return (byte)(_rawMemory[address] | 0xfc);
+
             default:
                 return _rawMemory[address];
         }
@@ -173,7 +180,6 @@ public class SpecialFunctionRegisters
                 return;
 
             case Ids.Vccr:
-                // A write to T1H from user code sets the reload value
                 var oldVccr = new Vccr(_rawMemory[address]);
                 var newVccr = new Vccr(value);
                 if (oldVccr.DisplayControl != newVccr.DisplayControl)
@@ -586,7 +592,7 @@ public class SpecialFunctionRegisters
     /// <summary>Mode control register. VMD-127</summary>
     public byte Mcr
     {
-        get => Read(Ids.Mcr);
+        get => _rawMemory[Ids.Mcr];
         set => Write(Ids.Mcr, value);
     }
 
@@ -614,14 +620,14 @@ public class SpecialFunctionRegisters
     /// <summary>Bank address register. Bits 1-0 control whether XRAM bank 0, 1, or 2 is in use. VMD-125</summary>
     public byte Xbnk
     {
-        get => Read(Ids.Xbnk);
+        get => (byte)(_rawMemory[Ids.Xbnk] & 0x03);
         set => Write(Ids.Xbnk, value);
     }
 
     /// <summary>LCD contrast control register. VMD-131</summary>
     public Vccr Vccr
     {
-        get => new(Read(Ids.Vccr));
+        get => new(_rawMemory[Ids.Vccr]);
         set => Write(Ids.Vccr, (byte)value);
     }
 

@@ -118,7 +118,9 @@ public class Memory
             case >= 0x100 and < 0x180:
                 return SFRs.Read((byte)(address - 0x100), doSideEffects);
             case >= 0x180 and < 0x200:
-                return ReadXram((byte)(address - 0x180), doSideEffects);
+                return SFRs.Vccr.XramAccessControl
+                    ? (byte)0xff
+                    : ReadXram((byte)(address - 0x180), doSideEffects);
             default:
                 if (doSideEffects)
                     _logger.LogDebug($"Read out of range: 0x{address:X}");
@@ -139,7 +141,8 @@ public class Memory
                 SFRs.Write((byte)(address - 0x100), value);
                 return;
             case >= 0x180 and < 0x200:
-                WriteXram((byte)(address - 0x180), value);
+                if (!SFRs.Vccr.XramAccessControl)
+                    WriteXram((byte)(address - 0x180), value);
                 return;
             default:
                 _logger.LogDebug($"Write out of range: 0x{address:X}");
