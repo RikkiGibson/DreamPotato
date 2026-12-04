@@ -82,10 +82,13 @@ public class SpecialFunctionRegisters
                 return readWorkRam();
 
             case Ids.Pcon:
+                // Bits 7–2 read back as 1s.
+                // https://vmudev.net/sfrs.html#pcon
                 return (byte)(_rawMemory[address] | 0xfc);
 
             case Ids.Ocr:
-                // OCR bits 6, 3, and 2 read back as 1s (VMD-156).
+                // OCR bits 6, 3, and 2 read back as 1s.
+                // https://vmudev.net/sfrs.html#ocr
                 return (byte)(_rawMemory[address] | 0x4c);
 
             // General note:
