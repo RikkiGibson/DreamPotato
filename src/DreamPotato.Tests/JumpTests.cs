@@ -16,6 +16,7 @@ public class JumpTests
         cpu.Step();
 
         Assert.Equal(0xf9, cpu.SFRs.Acc);
+        Assert.Equal(0x09, (byte)cpu.SFRs.Ext);
         Assert.Equal(InstructionBank.FlashBank0, cpu.CurrentInstructionBankId);
     }
 
