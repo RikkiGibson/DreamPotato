@@ -699,11 +699,13 @@ public class Cpu
         // Highest Priority are serviced even if master interrupt enable bit is cleared.
         var ie = SFRs.Ie;
         if (ie.Int0Priority
+            && !SFRs.Pcon.HoldMode
             && SFRs.I01Cr is { Int0Enable: true, Int0Source: true })
         {
             return Interrupts.INT0;
         }
         if (ie.Int1Priority
+            && !SFRs.Pcon.HoldMode
             && SFRs.I01Cr is { Int1Enable: true, Int1Source: true })
         {
             return Interrupts.INT1;
@@ -724,6 +726,14 @@ public class Cpu
 
         Interrupts checkForOneInterrupt(bool highPriorityOnly)
         {
+            if (SFRs.Pcon.HoldMode)
+            {
+                return (!highPriorityOnly || interruptPriority.Port3)
+                    && SFRs.P3Int is { Continuous: true, Enable: true, Source: true }
+                    ? Interrupts.P3
+                    : Interrupts.None;
+            }
+
             if ((!highPriorityOnly || interruptPriority.Int2_T0L)
                 && (SFRs.T0Cnt is { T0lIe: true, T0lOvf: true } || SFRs.I23Cr is { Int2Enable: true, Int2Source: true }))
             {
@@ -802,6 +812,8 @@ public class Cpu
         var stackValue = Pc;
         Memory.PushStack((byte)stackValue);
         Memory.PushStack((byte)(stackValue >> 8));
+        if (SFRs.Pcon.HoldMode)
+            SFRs.ResumeFromHold();
         Pc = routineAddress;
         StackData.Push(MakeStackEntry(StackValueKind.InterruptReturn, source: stackValue, value: stackValue, interrupt));
         return true;
@@ -825,7 +837,21 @@ public class Cpu
         // Note that any instruction which modifies OCR, etc, is presumed to only affect the speed starting on the next instruction.
         var cpuClockHz = SFRs.Ocr.CpuClockHz;
 
+        bool wasInHold = SFRs.Pcon.HoldMode;
         var cpuCycles = Step();
+        if (wasInHold)
+        {
+            // Poll the wake input as host time passes, with the VMU timers stopped.
+            if (SFRs.Pcon.HoldMode)
+            {
+                long idleCycleTicks = TimeSpan.TicksPerSecond + StepCycleTicksPerSecondRemainder;
+                StepCycleTicksPerSecondRemainder = idleCycleTicks % cpuClockHz;
+                return idleCycleTicks / cpuClockHz;
+            }
+
+            cpuClockHz = SFRs.Ocr.CpuClockHz;
+        }
+
         // Compute a quantity which, when divided by cpuClockHz, yields the number of ticks elapsed by the instruction.
         var cpuCycleTicksPerSecond = cpuCycles * TimeSpan.TicksPerSecond + StepCycleTicksPerSecondRemainder;
         var currentStepTicksElapsed = cpuCycleTicksPerSecond / cpuClockHz;
@@ -894,23 +920,27 @@ public class Cpu
             return new Instruction(Pc, Operations.NOP);
         }
 
+        var inHold = SFRs.Pcon.HoldMode;
+        if (inHold)
+            requestLevelDrivenInterrupts();
+
         // Number of cycles consumed by servicing an interrupt, e.g. calling the interrupt service routine.
         const byte interruptCallCycles = 2;
         var interrupt = CheckForInterrupt();
 
-        if (SFRs.Pcon.HaltMode)
+        if (SFRs.Pcon.HaltMode || inHold)
         {
-            // Number of cycles consumed by each "halt".
-            const byte haltCycles = 1;
+            // HALT keeps the clocks running. HOLD only uses cycles for wake entry.
+            byte haltCycles = inHold ? (byte)0 : (byte)1;
 
             tickCpuClockedTimers(haltCycles);
             if (handleInterrupts(interrupt))
             {
                 tickCpuClockedTimers(interruptCallCycles);
-                return new Instruction(Pc, Operations.NOP) { Cycles = haltCycles + interruptCallCycles };
+                return new Instruction(Pc, Operations.NOP) { Cycles = (byte)(haltCycles + interruptCallCycles) };
             }
 
-            return new Instruction(Pc, Operations.NOP);
+            return new Instruction(Pc, Operations.NOP) { Cycles = haltCycles };
         }
 
         var inst = InstructionDecoder.Decode(CurrentInstructionBank, Pc);
