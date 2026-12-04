@@ -1420,7 +1420,9 @@ public class Cpu
         var psw = SFRs.Psw;
         if (SFRs.B == 0)
         {
+            SFRs.B = SFRs.C;
             SFRs.Acc = 0xff;
+            SFRs.C = 0xff;
             psw.Ov = true;
         }
         else
@@ -1579,7 +1581,7 @@ public class Cpu
         // For a program running in ROM, ROM is accessed.
         // For a program running in flash memory, bank 0 of flash memory is accessed.
         // TODO: Cannot access bank 1 of flash memory. System BIOS function must be used instead.
-        var address = ((SFRs.Trh << 8) | SFRs.Trl) + SFRs.Acc;
+        var address = (ushort)(((SFRs.Trh << 8) | SFRs.Trl) + SFRs.Acc);
         SFRs.Acc = CurrentInstructionBank[address];
         Logger.LogTrace($"{inst} Acc={SFRs.Acc:X} address={address:X}", LogCategories.Instructions);
         Pc += inst.Size;

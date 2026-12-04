@@ -1,4 +1,5 @@
 using DreamPotato.Core;
+using DreamPotato.Core.SFRs;
 
 namespace DreamPotato.Tests;
 
@@ -273,6 +274,26 @@ public class DataTransferTests
         Assert.Equal(0xfb, cpu.SFRs.Acc);
         Assert.Equal(0xfa, cpu.SFRs.B);
         Assert.Equal(1, (byte)cpu.SFRs.Psw);
+    }
+
+    [Theory]
+    [InlineData(0xffff, 0x01, 0x0000, 0x2c)]
+    [InlineData(0xffff, 0x02, 0x0001, 0x80)]
+    public void LDC_WrapsWithinTheCurrentProgramBank(ushort table, byte index, ushort address, byte expected)
+    {
+        var cpu = new Cpu();
+        cpu.SetInstructionBank(InstructionBank.FlashBank0);
+        cpu.Pc = 0x400;
+        cpu.CurrentInstructionBank[0x400] = OpcodeMask.LDC;
+        cpu.CurrentInstructionBank[address] = expected;
+        cpu.Flash[0x10000 + address] = 0x5a;
+        cpu.SFRs.Trh = (byte)(table >> 8);
+        cpu.SFRs.Trl = (byte)table;
+        cpu.SFRs.Acc = index;
+
+        Assert.Equal(2, cpu.Step());
+        Assert.Equal(expected, cpu.SFRs.Acc);
+        Assert.Equal(table, (cpu.SFRs.Trh << 8) | cpu.SFRs.Trl);
     }
 
     [Fact]
