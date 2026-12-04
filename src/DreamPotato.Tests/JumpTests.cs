@@ -1,9 +1,25 @@
 using DreamPotato.Core;
+using DreamPotato.Core.SFRs;
 
 namespace DreamPotato.Tests;
 
 public class JumpTests
 {
+    [Fact]
+    public void ExtReadsReservedBitsHighInFlash()
+    {
+        var cpu = new Cpu();
+        cpu.SetInstructionBank(InstructionBank.FlashBank0);
+        cpu.CurrentInstructionBank[0] = OpcodeMask.LD | AddressModeMask.Direct1;
+        cpu.CurrentInstructionBank[1] = SpecialFunctionRegisterIds.Ext;
+
+        cpu.Step();
+
+        Assert.Equal(0xf9, cpu.SFRs.Acc);
+        Assert.Equal(0x09, (byte)cpu.SFRs.Ext);
+        Assert.Equal(InstructionBank.FlashBank0, cpu.CurrentInstructionBankId);
+    }
+
     [Fact]
     public void JMP_Example1()
     {
