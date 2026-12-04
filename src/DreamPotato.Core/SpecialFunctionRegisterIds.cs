@@ -164,6 +164,13 @@ static class SpecialFunctionRegisterIds
     /// <summary>Maple Word Length Registration. Controls the length of words for Maple transactions.</summary>
     public const byte Vlreg = 0x67;
 
+    // Undocumented readback registers at CPU addresses 0x168 through 0x16B.
+    // https://vmudev.net/sfrs.html#undocumented_read_registers
+    public const byte Rr0 = 0x68;
+    public const byte Rr1 = 0x69;
+    public const byte Rr2 = 0x6a;
+    public const byte Rr3 = 0x6b;
+
     /// <summary>Base timer control. VMD-101</summary>
     public const byte Btcr = 0x7F;
 

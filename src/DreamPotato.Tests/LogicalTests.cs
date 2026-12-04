@@ -57,7 +57,7 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xfe, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xfc, cpu.SFRs.Acc);
@@ -65,7 +65,7 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xf8, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xf0, cpu.SFRs.Acc);
@@ -73,7 +73,7 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xe0, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0xc0, cpu.SFRs.Acc); // The book says 0xc9, but that doesn't seem to make sense
@@ -81,7 +81,7 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x80, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x00, cpu.SFRs.Acc);
@@ -138,35 +138,35 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x02, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x04, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x08, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x10, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x20, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x40, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x80, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x01, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         cpu.SFRs.Acc = 0x55;
 
@@ -284,53 +284,53 @@ public class LogicalTests
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x80, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x40, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x20, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x10, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x08, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x04, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x02, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0x01, cpu.SFRs.Acc);
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         cpu.SFRs.Acc = 0b0101_0001; //0x51;
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0b1010_1000, cpu.SFRs.Acc); // 0xa8
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0b0101_0100, cpu.SFRs.Acc); // 0x54
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0b0010_1010, cpu.SFRs.Acc); // 0x2a
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
 
         Assert.Equal(1, cpu.Step());
         Assert.Equal(0b0001_0101, cpu.SFRs.Acc); // 0x15
-        Assert.Equal(0, (byte)cpu.SFRs.Psw);
+        Assert.Equal(1, (byte)cpu.SFRs.Psw);
     }
 
     [Fact]

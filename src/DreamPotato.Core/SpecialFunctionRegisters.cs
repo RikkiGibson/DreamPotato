@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 
 namespace DreamPotato.Core;
 
@@ -78,6 +79,10 @@ public class SpecialFunctionRegisters
 
         switch (address)
         {
+            case 0x16 or 0x17 or 0x19 or 0x1e or 0x1f:
+                // Unassigned addresses in the timer register range.
+                return 0xff;
+
             case Ids.Vtrbf:
                 return readWorkRam();
 
@@ -125,6 +130,28 @@ public class SpecialFunctionRegisters
 
         switch (address)
         {
+            case Ids.Acc:
+                _rawMemory[address] = value;
+                var parity = BitOperations.PopCount(value) & 1;
+                _rawMemory[Ids.Psw] = (byte)((_rawMemory[Ids.Psw] & 0xfe) | parity);
+                return;
+
+            case Ids.Psw:
+                // Parity follows the accumulator and is read-only in PSW.
+                value = (byte)((value & 0xfe) | (_rawMemory[address] & 1));
+                goto default;
+
+            case Ids.Rr0 or Ids.Rr1 or Ids.Rr2 or Ids.Rr3:
+                // Preserve the read-only bits on CPU writes.
+                var protectedBits = address switch
+                {
+                    Ids.Rr0 => 0x04,
+                    Ids.Rr3 => 0x08,
+                    _ => 0x01,
+                };
+                value = (byte)((value & ~protectedBits) | (_rawMemory[address] & protectedBits));
+                goto default;
+
             case Ids.Vtrbf:
                 writeWorkRam(value);
                 return;
@@ -375,7 +402,6 @@ public class SpecialFunctionRegisters
     }
 
     /// <summary>Program status word. VMD-52</summary>
-    // TODO: operations which modify Acc are supposed to set or reset P accordingly.
     public Psw Psw
     {
         get => new(Read(Ids.Psw));

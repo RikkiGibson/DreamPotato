@@ -57,6 +57,11 @@ Download the latest bits from the [Releases](https://github.com/RikkiGibson/Drea
 - F10 - Pause/Resume
 - Tab (hold) - Fast Forward
 
+### Save State Compatibility
+
+DreamPotato supports loading save states in the current save-state format.
+To preserve flash memory from an older save state, load it in the version of DreamPotato that created it and use **Save As** to export a `.vmu` file.
+
 ### Open Folder
 
 DreamPotato has "Open Folder" and "Save As Folder" commands inspired by the "GCI Folder" support in Dolphin. When a folder is opened, DreamPotato loads all the `.vmi`/`.vms` files found in it. When the VMU's file contents change during gameplay, DreamPotato will automatically update the corresponding files in the folder.

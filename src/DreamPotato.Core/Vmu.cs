@@ -388,7 +388,7 @@ public class Vmu
 
     public const string RomFileName = "american_v1.05.bin";
     public const string SaveStateHeaderMessage = $"DreamPotatoSaveStateV{SaveStateVersion}";
-    public const string SaveStateVersion = "6";
+    public const string SaveStateVersion = "7";
     public string RomFilePath => Path.Combine(EmbeddedDataFolder, RomFileName);
 
     public static string GetSaveStatePath(string loadedFilePath, string id)
