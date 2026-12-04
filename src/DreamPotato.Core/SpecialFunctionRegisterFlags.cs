@@ -1308,7 +1308,7 @@ public struct T0Cnt
     }
 
     /// <summary>
-    /// Set when T0L overflows.
+    /// Set on low-byte overflow in 8-bit mode, or full counter overflow in 16-bit reload timer mode.
     /// </summary>
     public bool T0lOvf
     {

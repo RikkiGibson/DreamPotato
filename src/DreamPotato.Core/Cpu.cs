@@ -1023,6 +1023,26 @@ public class Cpu
 
                 var t0l = SFRs.T0L;
                 var t0h = SFRs.T0H;
+                if (t0cnt is { T0Long: true, T0lExt: false, T0lRun: true, T0hRun: true })
+                {
+                    var counter = (t0h << 8) | t0l;
+                    var reload = (SFRs.T0Hr << 8) | SFRs.T0Lr;
+                    for (int i = 0; i < t0Ticks; i++)
+                    {
+                        if (++counter > ushort.MaxValue)
+                        {
+                            counter = reload;
+                            t0cnt.T0lOvf = true;
+                            t0cnt.T0hOvf = true;
+                        }
+                    }
+
+                    SFRs.T0L = (byte)counter;
+                    SFRs.T0H = (byte)(counter >> 8);
+                    SFRs.T0Cnt = t0cnt;
+                    return;
+                }
+
                 for (var i = 0; i < t0Ticks; i++)
                 {
                     // tick t0l
