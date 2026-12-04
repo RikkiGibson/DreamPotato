@@ -91,7 +91,7 @@ public class SpecialFunctionRegisters
                 goto default;
 
             case Ids.Ext:
-                // VMD-40 marks the upper four bits as nonexistent.
+                // Bits 7–4 of EXT are unimplemented and read back as 1 on real hardware.
                 return (byte)(_rawMemory[address] | 0xf0);
 
             case Ids.P3:
