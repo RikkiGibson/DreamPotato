@@ -4,8 +4,8 @@ namespace DreamPotato.Tests;
 
 public class PowerControlTests
 {
-    // Physical VMUs read PCON as FC when awake before and after the
-    // measured timer wake. Bits 2–7 read high regardless of the write.
+    // On hardware, PCON read back as 0xfc before HALT and in the wake handler.
+    // Bits 7–2 read back as 1s regardless of the value written.
     [Theory]
     [InlineData(0x00)]
     [InlineData(0xfc)]

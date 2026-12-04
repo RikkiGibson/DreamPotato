@@ -85,7 +85,7 @@ public class SpecialFunctionRegisters
                 return (byte)(_rawMemory[address] | 0xfc);
 
             case Ids.Ocr:
-                // OCR bits 6, 3, and 2 read high (VMD-156).
+                // OCR bits 6, 3, and 2 read back as 1s (VMD-156).
                 return (byte)(_rawMemory[address] | 0x4c);
 
             // General note:
