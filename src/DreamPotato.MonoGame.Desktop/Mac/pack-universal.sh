@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Runs a publish and creates an app bundle for Mac.
+# Runs a publish for arm64 and x64 and creates a universal app bundle for Mac.
 # See https://docs.monogame.net/articles/tutorials/building_2d_games/25_packaging_game/index.html?tabs=macOS#platform-specific-packaging
 scriptroot="$(dirname $0)"
 project="$scriptroot/.."
@@ -12,16 +12,27 @@ iconrich="$project/../DreamPotato.MonoGame/Content/Icon-rich-mac.png"
 
 echo "Running dotnet publish..."
 dotnet publish $project -c Release -r osx-arm64 --self-contained -p:DebugSymbols=False -p:UseBmpIcon=False
+dotnet publish $project -c Release -r osx-x64 --self-contained -p:DebugSymbols=False -p:UseBmpIcon=False
 
-echo "Copying artifacts to app bundle '$artifacts/mac-arm64/DreamPotato.app'..."
-mkdir -p $artifacts/mac-arm64/DreamPotato.app/Contents/MacOS/
-mkdir -p $artifacts/mac-arm64/DreamPotato.app/Contents/Resources/
+echo "Copying artifacts to app bundle '$artifacts/mac-universal/DreamPotato.app'..."
+mkdir -p $artifacts/mac-universal/DreamPotato.app/Contents/MacOS/
+mkdir -p $artifacts/mac-universal/DreamPotato.app/Contents/Resources/
 
-cp $scriptroot/Info.plist $artifacts/mac-arm64/DreamPotato.app/Contents/
-cp $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/*.dylib $artifacts/mac-arm64/DreamPotato.app/Contents/MacOS/
-cp $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato $artifacts/mac-arm64/DreamPotato.app/Contents/MacOS/
-cp -R $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/Data/ $artifacts/mac-arm64/DreamPotato.app/Contents/Resources/Data/
-cp -R $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/Content/ $artifacts/mac-arm64/DreamPotato.app/Contents/Resources/Content/
+cp $scriptroot/Info.plist $artifacts/mac-universal/DreamPotato.app/Contents/
+cp -R $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/Data/ $artifacts/mac-universal/DreamPotato.app/Contents/Resources/Data/
+cp -R $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/Content/ $artifacts/mac-universal/DreamPotato.app/Contents/Resources/Content/
+
+# Combine the executable and dylibs from both publishes.
+# Some prebuilt dylibs (e.g. SDL2) are already universal and are copied as-is.
+for path in "$artifacts"/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/{DreamPotato,*.dylib}; do
+    file="${path##*/}"
+    if [ "$(lipo -archs $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/$file)" = "arm64" ]; then
+        lipo -create $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/$file $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-x64/$file -output $artifacts/mac-universal/DreamPotato.app/Contents/MacOS/$file
+    else
+        cp $artifacts/publish/DreamPotato.MonoGame.Desktop/release_osx-arm64/$file $artifacts/mac-universal/DreamPotato.app/Contents/MacOS/
+    fi
+    lipo $artifacts/mac-universal/DreamPotato.app/Contents/MacOS/$file -verify_arch arm64 x86_64
+done
 
 # Icons
 echo "Writing icons..."
@@ -37,13 +48,13 @@ sips -z 512 512 $iconrich --out $artifacts/obj/DreamPotato.MonoGame.Desktop/rele
 sips -z 512 512 $iconrich --out $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.iconset/icon_512x512.png  1>/dev/null
 sips -z 1024 1024 $iconrich --out $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.iconset/icon_512x512@2x.png 1>/dev/null
 iconutil -c icns $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.iconset --output $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.icns
-cp $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.icns $artifacts/mac-arm64/DreamPotato.app/Contents/Resources/DreamPotato.icns
+cp $artifacts/obj/DreamPotato.MonoGame.Desktop/release_osx-arm64/DreamPotato.icns $artifacts/mac-universal/DreamPotato.app/Contents/Resources/DreamPotato.icns
 
 # Code signing
 if [ -n "${CODESIGN_IDENTITY:-}" ]; then
     echo "Signing app bundle..."
     entitlements="$scriptroot/DreamPotato.entitlements"
-    app="$artifacts/mac-arm64/DreamPotato.app"
+    app="$artifacts/mac-universal/DreamPotato.app"
 
     # Sign all dylibs first, then the main executable, then the bundle
     find "$app/Contents/MacOS" -name "*.dylib" -exec \
@@ -52,17 +63,17 @@ if [ -n "${CODESIGN_IDENTITY:-}" ]; then
     codesign --force --options runtime --entitlements "$entitlements" --sign "$CODESIGN_IDENTITY" --timestamp "$app"
 
     echo "Verifying signature..."
-    codesign --verify --deep --strict "$app"
+    codesign --verify --deep --strict --all-architectures "$app"
 else
-    cp $scriptroot/README.txt $artifacts/mac-arm64/
+    cp $scriptroot/README.txt $artifacts/mac-universal/
 fi
 
-ditto -c -k --sequesterRsrc --keepParent $artifacts/mac-arm64/ $artifacts/DreamPotato-mac-arm64.zip
+ditto -c -k --sequesterRsrc --keepParent $artifacts/mac-universal/ $artifacts/DreamPotato-mac.zip
 
 # Notarization
 if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_ID_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
     echo "Submitting for notarization..."
-    xcrun notarytool submit "$artifacts/DreamPotato-mac-arm64.zip" \
+    xcrun notarytool submit "$artifacts/DreamPotato-mac.zip" \
         --apple-id "$APPLE_ID" \
         --password "$APPLE_ID_PASSWORD" \
         --team-id "$APPLE_TEAM_ID" \
@@ -82,6 +93,6 @@ if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_ID_PASSWORD:-}" ] && [ -n "${APPLE_TE
     xcrun stapler staple "$app"
 
     # Re-zip after stapling
-    rm "$artifacts/DreamPotato-mac-arm64.zip"
-    ditto -c -k --sequesterRsrc --keepParent $artifacts/mac-arm64/ $artifacts/DreamPotato-mac-arm64.zip
+    rm "$artifacts/DreamPotato-mac.zip"
+    ditto -c -k --sequesterRsrc --keepParent $artifacts/mac-universal/ $artifacts/DreamPotato-mac.zip
 fi
