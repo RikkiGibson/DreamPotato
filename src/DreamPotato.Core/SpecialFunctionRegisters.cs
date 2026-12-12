@@ -100,6 +100,9 @@ public class SpecialFunctionRegisters
                 }
                 goto default;
 
+            case Ids.Vrmad2:
+                return (byte)(0xfe | _rawMemory[address]);
+
             case Ids.Scon1:
                 { // breakpoint holder
                 }
