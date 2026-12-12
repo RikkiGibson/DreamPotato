@@ -95,6 +95,10 @@ public class SpecialFunctionRegisters
                 }
                 goto default;
 
+            case Ids.Ext:
+                // Bits 7–4 of EXT are unimplemented and read back as 1 on real hardware.
+                return (byte)(_rawMemory[address] | 0xf0);
+
             case Ids.P3:
                 { // breakpoint holder
                 }
@@ -466,7 +470,7 @@ public class SpecialFunctionRegisters
     /// <summary>External memory control register. Undocumented.</summary>
     public Ext Ext
     {
-        get => new(Read(Ids.Ext));
+        get => new(_rawMemory[Ids.Ext]);
         set => Write(Ids.Ext, (byte)value);
     }
 
