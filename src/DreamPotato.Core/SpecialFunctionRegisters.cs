@@ -232,8 +232,8 @@ public class SpecialFunctionRegisters
                 if (!oldPcon.HaltMode != newPcon.HaltMode)
                     _logger.LogTrace($"Halt mode changed from {oldPcon.HaltMode} to {newPcon.HaltMode}", LogCategories.Halt);
 
-                if (newPcon.HoldMode)
-                    _logger.LogError($"Hold mode is not supported. (Pcon=0x{value:X2})");
+                if (oldPcon.HoldMode != newPcon.HoldMode)
+                    _logger.LogTrace($"Hold mode changed from {oldPcon.HoldMode} to {newPcon.HoldMode}", LogCategories.Halt);
 
                 goto default;
 
@@ -475,6 +475,19 @@ public class SpecialFunctionRegisters
     {
         get => new(Read(Ids.Ocr));
         set => Write(Ids.Ocr, (byte)value);
+    }
+
+    internal void ResumeFromHold()
+    {
+        // HOLD wake clears the CPU clock divider and ceramic oscillator stop bits.
+        var ocr = new Ocr(_rawMemory[Ids.Ocr])
+        {
+            ClockGeneratorControl = false,
+            CFOscillatorControl = false,
+        };
+        _rawMemory[Ids.Ocr] = (byte)ocr;
+        _rawMemory[Ids.Pcon] &= 0xfc;
+        _logger.LogTrace("Interrupt cleared hold mode", LogCategories.Halt);
     }
 
     /// <summary>Timer 0 control register. VMD-67</summary>
