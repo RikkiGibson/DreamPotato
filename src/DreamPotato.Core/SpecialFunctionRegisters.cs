@@ -156,6 +156,18 @@ public class SpecialFunctionRegisters
                 writeWorkRam(value);
                 return;
 
+            case Ids.T0Lr:
+                if (!T0Cnt.T0lRun)
+                    T0L = value;
+
+                goto default;
+
+            case Ids.T0Hr:
+                if (!T0Cnt.T0hRun)
+                    T0H = value;
+
+                goto default;
+
             case Ids.T1L:
                 // A write to T1L from user code sets the reload value
                 _t1lr = value;
@@ -312,11 +324,12 @@ public class SpecialFunctionRegisters
                 if (!oldT0cnt.T0lRun && !oldT0cnt.T0hRun && (t0cnt.T0lRun || t0cnt.T0hRun))
                     _cpu.T0Scale = T0Prr;
 
-                // reload timer for all that were newly enabled
-                if (oldT0cnt.T0lRun != t0cnt.T0lRun)
+                // A control write with the run bit clear loads the stopped counter.
+                // Starting a stopped counter also loads its reload value.
+                if (!oldT0cnt.T0lRun || !t0cnt.T0lRun)
                     T0L = T0Lr;
 
-                if (oldT0cnt.T0hRun != t0cnt.T0hRun)
+                if (!oldT0cnt.T0hRun || !t0cnt.T0hRun)
                     T0H = T0Hr;
 
                 goto default;
@@ -478,10 +491,11 @@ public class SpecialFunctionRegisters
     }
 
     /// <summary>Timer 0 control register. VMD-67</summary>
+    /// <remarks>Use <see cref="Write"/> for firmware writes that can reload the counters.</remarks>
     public T0Cnt T0Cnt
     {
         get => new(Read(Ids.T0Cnt));
-        set => Write(Ids.T0Cnt, (byte)value);
+        set => _rawMemory[Ids.T0Cnt] = (byte)value;
     }
 
     /// <summary>Timer 0 prescaler data. VMD-71</summary>
@@ -495,7 +509,7 @@ public class SpecialFunctionRegisters
     public byte T0L
     {
         get => Read(Ids.T0L);
-        set => Write(Ids.T0L, value);
+        set => _rawMemory[Ids.T0L] = value;
     }
 
     /// <summary>Timer 0 low reload data. VMD-71</summary>
@@ -509,7 +523,7 @@ public class SpecialFunctionRegisters
     public byte T0H
     {
         get => Read(Ids.T0H);
-        set => Write(Ids.T0H, value);
+        set => _rawMemory[Ids.T0H] = value;
     }
 
     /// <summary>Timer 0 high reload data. VMD-72</summary>
