@@ -7,5 +7,6 @@
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory)../artifacts</ArtifactsPath>
     <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../local-feed</RestoreAdditionalProjectSources>
+    <AppleMinOSVersion>10.15</AppleMinOSVersion>
   </PropertyGroup>
 </Project>
