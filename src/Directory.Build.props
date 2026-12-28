@@ -7,6 +7,11 @@
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <ArtifactsPath>$(MSBuildThisFileDirectory)../artifacts</ArtifactsPath>
     <RestoreAdditionalProjectSources>$(MSBuildThisFileDirectory)../local-feed</RestoreAdditionalProjectSources>
+    <!--
+      Note: this is an undocumented internal property used by the Native AOT toolchain.
+      So far, things seem to work fine in manual testing on macOS 11 and 12.
+      But, it may break on upgrade, in which we we might need to increase the minimum and/or look for a different/supported mechanism.
+      -->
     <AppleMinOSVersion>10.15</AppleMinOSVersion>
   </PropertyGroup>
 </Project>
