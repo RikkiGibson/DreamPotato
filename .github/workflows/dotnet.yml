@@ -138,19 +138,19 @@ jobs:
         IDENTITY=$(security find-identity -v -p codesigning $KEYCHAIN_PATH | grep "Developer ID Application" | head -1 | awk -F'"' '{print $2}')
         echo "CODESIGN_IDENTITY=$IDENTITY" >> $GITHUB_ENV
 
-    - name: Run pack-arm64.sh
+    - name: Run pack-universal.sh
       env:
         APPLE_ID: ${{ env.SignedBuild && secrets.APPLE_ID || '' }}
         APPLE_ID_PASSWORD: ${{ env.SignedBuild && secrets.APPLE_ID_PASSWORD || '' }}
         APPLE_TEAM_ID: ${{ env.SignedBuild && secrets.APPLE_TEAM_ID || '' }}
-      run: ./src/DreamPotato.MonoGame.Desktop/Mac/pack-arm64.sh
+      run: ./src/DreamPotato.MonoGame.Desktop/Mac/pack-universal.sh
 
     - name: Cleanup keychain
       if: ${{ always() && env.SignedBuild }}
       run: security delete-keychain $RUNNER_TEMP/app-signing.keychain-db
 
-    - name: Upload Mac arm64
+    - name: Upload Mac
       uses: actions/upload-artifact@v6
       with:
-        name: DreamPotato-Mac-arm64-dev
-        path: artifacts/DreamPotato-mac-arm64.zip
+        name: DreamPotato-Mac-dev
+        path: artifacts/DreamPotato-mac.zip
